@@ -42,9 +42,9 @@ If the client or MsgPack changed upstream:
 1. `git merge upstream/master` on a branch. Keep our package ID, metadata and the `TherapyPal.Fable.SimpleJson` reference.
 2. Let CI build the client on Fable 4 and 5.
 3. Set `<Version>` to upstream's version with our next patch number, merge, and run the **Publish client** workflow.
-4. In the backoffice, raise the pin in `paket.dependencies` and run `dotnet paket update --group Main`.
+4. In the backoffice, raise the pin in `paket.dependencies` and run `dotnet paket install` (not `paket update --group Main`, which bumps every unpinned package).
 
-If upstream Fable.SimpleJson merges its pull request 111 and Fable.Remoting.Client picks it up, the backoffice can return to the public packages and both forks can be archived.
+Only when upstream Fable.SimpleJson decodes both option and list on Fable 5.1+ (its pull request 111 fixes option only) and Fable.Remoting.Client depends on that release can the backoffice return to the public packages and both forks be archived.
 
 ---
 
