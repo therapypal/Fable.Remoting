@@ -1,0 +1,35 @@
+name: Publish client
+
+# Run from the Actions tab after bumping <Version> in Fable.Remoting.Client/Fable.Remoting.Client.fsproj.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: ./.github/workflows/client.yml
+
+  publish:
+    name: Pack and push to GitHub Packages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      GITHUB_PACKAGES_USER: ${{ github.actor }}
+      GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet paket restore
+      - name: Pack
+        run: dotnet pack Fable.Remoting.Client -c Release -o out
+      # No --skip-duplicate: re-publishing an existing version must fail, not pass silently.
+      - name: Push
+        run: >
+          dotnet nuget push "out/TherapyPal.Fable.Remoting.Client.*.nupkg"
+          --source https://nuget.pkg.github.com/therapypal/index.json
+          --api-key ${{ secrets.GITHUB_TOKEN }}

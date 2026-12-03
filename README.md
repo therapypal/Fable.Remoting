@@ -1,3 +1,53 @@
+# TherapyPal fork
+
+This is TherapyPal's fork of [Zaid-Ajaj/Fable.Remoting](https://github.com/Zaid-Ajaj/Fable.Remoting) (MIT, copyright Zaid Ajaj; see `LICENSE`). Only **Fable.Remoting.Client** is changed and published, to GitHub Packages as **`TherapyPal.Fable.Remoting.Client`**. The F# namespaces are unchanged (`open Fable.Remoting.Client`). The renamed ID means a nuget.org `Fable.Remoting.Client` release can never replace it during a paket update. The server packages (Giraffe, Server, Json, DotnetClient) are not published from here; keep using the upstream ones.
+
+## Why it exists
+
+Fable 5.1 started reporting `option` and `list` as union types (fable-compiler/Fable#4529). Upstream Fable.Remoting.Client 8.0.0 pins Fable.SimpleJson 3.24, which then decodes and encodes options and lists as plain unions. The fix lives in [therapypal/Fable.SimpleJson](https://github.com/therapypal/Fable.SimpleJson), published as `TherapyPal.Fable.SimpleJson`.
+
+What differs from upstream (Fable.Remoting.Client 8.0.0):
+
+- `Fable.Remoting.Client` depends on `TherapyPal.Fable.SimpleJson ~> 3.24.1` instead of `Fable.SimpleJson ~> 3.24.0` (`paket.dependencies`, group `Client`).
+- Package ID `TherapyPal.Fable.Remoting.Client`.
+- `.github/workflows/client.yml` compiles the client with Fable 4.29 and 5.28 and checks the packed dependencies. `publish-client.yml` publishes it.
+- It still depends on the upstream `Fable.Remoting.MsgPack` 2.0. That reader has the same union-first order (`Read.fs`), so binary serialisation is not safe on Fable 5.1+. TherapyPal uses JSON only.
+
+## Versions
+
+The version follows upstream's major and minor. The patch number is ours: 8.0.1 is upstream 8.0.0 on the forked SimpleJson. Bump the patch for every fork release.
+
+## Restoring locally
+
+GitHub Packages needs a token even to read. Create a classic personal access token with `read:packages` and add it once:
+
+```sh
+dotnet paket config add-credentials https://nuget.pkg.github.com/therapypal/index.json --username <github user> --password <token>
+```
+
+Paket warns that `GITHUB_PACKAGES_USER` and `GITHUB_PACKAGES_TOKEN` are not set and then uses the stored credentials.
+
+## Checking upstream and re-syncing
+
+Check upstream every few months, and before any Fable major upgrade:
+
+```sh
+git remote add upstream https://github.com/Zaid-Ajaj/Fable.Remoting.git   # once
+git fetch upstream
+git log --oneline master..upstream/master -- Fable.Remoting.Client Fable.Remoting.MsgPack
+```
+
+If the client or MsgPack changed upstream:
+
+1. `git merge upstream/master` on a branch. Keep our package ID, metadata and the `TherapyPal.Fable.SimpleJson` reference.
+2. Let CI build the client on Fable 4 and 5.
+3. Set `<Version>` to upstream's version with our next patch number, merge, and run the **Publish client** workflow.
+4. In the backoffice, raise the pin in `paket.dependencies` and run `dotnet paket update --group Main`.
+
+If upstream Fable.SimpleJson merges its pull request 111 and Fable.Remoting.Client picks it up, the backoffice can return to the public packages and both forks can be archived.
+
+---
+
 # Fable.Remoting
 
 [![Build Status](https://travis-ci.org/Zaid-Ajaj/Fable.Remoting.svg?branch=master)](https://travis-ci.org/Zaid-Ajaj/Fable.Remoting) [![Build status](https://ci.appveyor.com/api/projects/status/euhwktyycm2wvvi4?svg=true)](https://ci.appveyor.com/project/Zaid-Ajaj/fable-remoting)

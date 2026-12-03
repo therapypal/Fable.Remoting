@@ -1,0 +1,44 @@
+name: Client
+
+# The fork only changes Fable.Remoting.Client, so CI covers that project alone.
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  GITHUB_PACKAGES_USER: ${{ github.actor }}
+  GITHUB_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  build:
+    name: Build and pack (Fable ${{ matrix.fable }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fable: [ "4.29.0", "5.28.0" ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet paket restore
+      - name: Install Fable ${{ matrix.fable }}
+        run: dotnet tool install fable --version ${{ matrix.fable }} --tool-path .tools
+      - name: Compile the client with Fable
+        run: .tools/fable Fable.Remoting.Client -o dist/client
+      - name: Pack
+        run: dotnet pack Fable.Remoting.Client -c Release -o out
+      - name: Package depends on the forked SimpleJson only
+        run: |
+          nuspec=$(unzip -p out/TherapyPal.Fable.Remoting.Client.*.nupkg '*.nuspec')
+          echo "$nuspec"
+          echo "$nuspec" | grep -q 'id="TherapyPal.Fable.SimpleJson"'
+          ! echo "$nuspec" | grep -q 'id="Fable.SimpleJson"'
